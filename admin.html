@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PhotoGallery - Admin</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">PhotoGallery - Admin</a>
+    <div>
+      <a class="btn btn-outline-light" href="index.html">Client View</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-4">
+  <h1 class="mb-3">Admin Panel</h1>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Add Photo</h5>
+      <p class="small text-muted">Photos added here are stored in your browser (localStorage) so they only appear on this machine.</p>
+      <div class="mb-3">
+        <input id="fileInput" class="form-control" type="file" accept="image/*">
+      </div>
+      <button id="addBtn" class="btn btn-primary">Add Photo</button>
+      <button id="clearBtn" class="btn btn-danger ms-2">Clear All User Photos</button>
+    </div>
+  </div>
+
+  <h5 class="mb-2">User Photos (editable)</h5>
+  <div id="userList" class="row g-3">
+    <!-- user images inserted here -->
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const fileInput = document.getElementById('fileInput');
+  const addBtn = document.getElementById('addBtn');
+  const userList = document.getElementById('userList');
+  const clearBtn = document.getElementById('clearBtn');
+
+  function renderUserImages() {
+    userList.innerHTML = '';
+    const userImages = JSON.parse(localStorage.getItem('userImages') || '[]');
+    if (userImages.length === 0) {
+      userList.innerHTML = '<div class="col-12"><p class="text-muted">No user photos yet.</p></div>';
+      return;
+    }
+    userImages.forEach((src, idx) => {
+      const col = document.createElement('div');
+      col.className = 'col-6 col-sm-4 col-md-3';
+      col.innerHTML = `
+        <div class="card shadow-sm admin-card">
+          <img src="${src}" class="card-img-top" alt="user-${idx+1}">
+          <div class="card-body p-2 d-flex justify-content-between">
+            <button class="btn btn-sm btn-outline-danger delete-btn" data-idx="${idx}">Delete</button>
+            <a class="btn btn-sm btn-outline-secondary" href="${src}" target="_blank">Open</a>
+          </div>
+        </div>`;
+      userList.appendChild(col);
+    });
+  }
+
+  addBtn.addEventListener('click', () => {
+    const f = fileInput.files[0];
+    if (!f) {
+      alert('Choose a file first.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const dataUrl = ev.target.result;
+      const arr = JSON.parse(localStorage.getItem('userImages') || '[]');
+      arr.unshift(dataUrl); // newest first
+      localStorage.setItem('userImages', JSON.stringify(arr));
+      fileInput.value = '';
+      renderUserImages();
+      alert('Photo added (stored in browser localStorage).');
+    };
+    reader.readAsDataURL(f);
+  });
+
+  userList.addEventListener('click', (e) => {
+    if (e.target.classList.contains('delete-btn')) {
+      const idx = Number(e.target.dataset.idx);
+      const arr = JSON.parse(localStorage.getItem('userImages') || '[]');
+      arr.splice(idx,1);
+      localStorage.setItem('userImages', JSON.stringify(arr));
+      renderUserImages();
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (confirm('Remove all user-added photos from local storage?')) {
+      localStorage.removeItem('userImages');
+      renderUserImages();
+    }
+  });
+
+  renderUserImages();
+});
+</script>
+</body>
+</html>
